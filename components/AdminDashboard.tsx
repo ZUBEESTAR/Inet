@@ -40,6 +40,7 @@ const AdminDashboard: React.FC = () => {
   const [editingUser, setEditingUser] = useState<User | null>(null);
   const [userFormData, setUserFormData] = useState({
     name: '',
+    username: '',
     email: '',
     company: '',
     password: '',
@@ -58,8 +59,15 @@ const AdminDashboard: React.FC = () => {
     loadUsers();
   }, []);
 
-  const loadUsers = () => {
-    setUsers(authService.getUsers());
+  const loadUsers = async () => {
+    try {
+      const data = await authService.getUsers();
+      // Ensure we set an array to state to prevent .filter errors
+      setUsers(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.error("Failed to load users:", err);
+      setUsers([]);
+    }
   };
 
   const handleStatusChange = async (userId: string, status: 'active' | 'rejected') => {
@@ -108,6 +116,7 @@ const AdminDashboard: React.FC = () => {
     setEditingUser(null);
     setUserFormData({
       name: '',
+      username: '',
       email: '',
       company: '',
       password: '',
@@ -122,6 +131,7 @@ const AdminDashboard: React.FC = () => {
     setEditingUser(user);
     setUserFormData({
       name: user.name,
+      username: user.username,
       email: user.email,
       company: user.company,
       password: user.password || '',
@@ -162,10 +172,10 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
-  const filteredUsers = users.filter(u => {
+  const filteredUsers = Array.isArray(users) ? users.filter(u => {
     if (filter === 'all') return true;
     return u.status === filter;
-  });
+  }) : [];
 
   const themeColors: { id: ThemeColor; label: string; color: string; ring: string }[] = [
     { id: 'indigo', label: 'Indigo', color: 'bg-indigo-600', ring: 'ring-indigo-600' },
@@ -290,7 +300,11 @@ const AdminDashboard: React.FC = () => {
                             <tr key={client.id} className="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors group">
                                <td className="px-8 py-5">
                                   <div className="font-bold text-gray-900 dark:text-white text-base">{client.name}</div>
-                                  <div className="text-xs text-brand-600 dark:text-brand-400 font-bold uppercase tracking-widest mt-0.5">{client.company}</div>
+                                  <div className="flex items-center gap-2 text-xs text-brand-600 dark:text-brand-400 font-bold uppercase tracking-widest mt-0.5">
+                                    <span>{client.company}</span>
+                                    <span className="text-gray-300">|</span>
+                                    <span className="text-gray-500 lowercase">@{client.username}</span>
+                                  </div>
                                </td>
                                <td className="px-8 py-5">
                                   <div className="text-sm text-gray-700 dark:text-gray-200">{client.email}</div>
@@ -384,6 +398,35 @@ const AdminDashboard: React.FC = () => {
                       </div>
                       <div className="space-y-1.5">
                          <label className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1">
+                           <UserIcon size={12} /> Username
+                         </label>
+                         <input 
+                           type="text" 
+                           required
+                           value={userFormData.username}
+                           onChange={(e) => setUserFormData({...userFormData, username: e.target.value})}
+                           className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition-all dark:text-white"
+                           placeholder="johndoe"
+                         />
+                      </div>
+                   </div>
+
+                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                      <div className="space-y-1.5">
+                         <label className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1">
+                           <Mail size={12} /> Email Address
+                         </label>
+                         <input 
+                           type="email" 
+                           required
+                           value={userFormData.email}
+                           onChange={(e) => setUserFormData({...userFormData, email: e.target.value})}
+                           className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition-all dark:text-white"
+                           placeholder="john@example.com"
+                         />
+                      </div>
+                      <div className="space-y-1.5">
+                         <label className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1">
                            <Building size={12} /> Company
                          </label>
                          <input 
@@ -395,20 +438,6 @@ const AdminDashboard: React.FC = () => {
                            placeholder="Company Inc."
                          />
                       </div>
-                   </div>
-
-                   <div className="space-y-1.5">
-                      <label className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1">
-                        <Mail size={12} /> Email Address
-                      </label>
-                      <input 
-                        type="email" 
-                        required
-                        value={userFormData.email}
-                        onChange={(e) => setUserFormData({...userFormData, email: e.target.value})}
-                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition-all dark:text-white"
-                        placeholder="john@example.com"
-                      />
                    </div>
 
                    <div className="space-y-1.5">

@@ -8,6 +8,7 @@ USE inetsolutions_db;
 CREATE TABLE IF NOT EXISTS users (
     id VARCHAR(50) PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
+    username VARCHAR(50) UNIQUE NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
     company VARCHAR(100),
     password VARCHAR(255) NOT NULL, -- In production, use HASHED passwords
@@ -36,8 +37,8 @@ CREATE TABLE IF NOT EXISTS services_visibility (
 );
 
 -- Seed Data (Admin Account)
-INSERT INTO users (id, name, email, company, password, role, status) 
-VALUES ('admin-1', 'System Admin', 'admin@inetsolutions.in', 'InetSolutions', 'admin', 'admin', 'active')
+INSERT INTO users (id, name, username, email, company, password, role, status) 
+VALUES ('admin-1', 'System Admin', 'admin', 'admin@inetsolutions.in', 'InetSolutions', 'admin', 'admin', 'active')
 ON DUPLICATE KEY UPDATE id=id;
 
 -- Seed Data (Initial Config)

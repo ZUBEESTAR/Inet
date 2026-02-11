@@ -1,29 +1,70 @@
 
 import { User } from '../types';
 
-// In a real MySQL setup, this would be your Node.js/Express API URL
-const API_BASE_URL = '/api'; 
+// Mock implementation that simulates an API talking to a database
+const DEFAULT_ADMIN: User = {
+  id: 'admin-1',
+  name: 'System Admin',
+  username: 'admin',
+  email: 'admin@inetsolutions.in',
+  company: 'InetSolutions',
+  password: 'admin',
+  role: 'admin',
+  status: 'active',
+  createdAt: 1710000000000
+};
 
-// Mock implementation that simulates an API talking to MySQL
-// Replace these with real fetch(API_BASE_URL + '/...') calls
 export const authService = {
   getUsers: async (): Promise<User[]> => {
-    // Real: const response = await fetch(`${API_BASE_URL}/users`); return response.json();
-    const usersStr = localStorage.getItem('inet_users');
-    return usersStr ? JSON.parse(usersStr) : [];
+    let users: User[] = [];
+    try {
+      const usersStr = localStorage.getItem('inet_users');
+      if (usersStr) {
+        users = JSON.parse(usersStr);
+      }
+    } catch (e) {
+      console.warn("Failed to parse users from localStorage, resetting to empty list.", e);
+      users = [];
+    }
+    
+    // Ensure data is an array
+    if (!Array.isArray(users)) {
+      users = [];
+    }
+    
+    // Bootstrap: Ensure at least the default admin exists in the list (case-insensitive check)
+    const hasAdmin = users.some(u => 
+      u.email.toLowerCase() === DEFAULT_ADMIN.email.toLowerCase() || 
+      u.username.toLowerCase() === DEFAULT_ADMIN.username.toLowerCase()
+    );
+    
+    if (!hasAdmin) {
+      users = [DEFAULT_ADMIN, ...users];
+      localStorage.setItem('inet_users', JSON.stringify(users));
+    }
+    
+    return users;
   },
 
   register: async (data: Omit<User, 'id' | 'role' | 'status' | 'createdAt'>): Promise<{ success: boolean; message: string }> => {
-    // Real: POST to /api/register
     await new Promise(resolve => setTimeout(resolve, 800));
     const users = await authService.getUsers();
     
-    if (users.find(u => u.email === data.email)) {
+    const normalizedEmail = data.email.trim().toLowerCase();
+    const normalizedUsername = data.username.trim().toLowerCase();
+    
+    if (users.some(u => u.email.toLowerCase() === normalizedEmail)) {
       return { success: false, message: 'Email already registered' };
+    }
+
+    if (users.some(u => u.username.toLowerCase() === normalizedUsername)) {
+      return { success: false, message: 'Username already taken' };
     }
 
     const newUser: User = {
       ...data,
+      email: normalizedEmail,
+      username: normalizedUsername,
       id: Math.random().toString(36).substr(2, 9),
       role: 'client',
       status: 'pending',
@@ -35,14 +76,21 @@ export const authService = {
     return { success: true, message: 'Registration successful' };
   },
 
-  login: async (email: string, password: string): Promise<{ success: boolean; user?: User; message: string }> => {
-    // Real: POST to /api/login
+  login: async (identifier: string, password: string): Promise<{ success: boolean; user?: User; message: string }> => {
     await new Promise(resolve => setTimeout(resolve, 800));
+    
     const users = await authService.getUsers();
-    const user = users.find(u => u.email === email && u.password === password);
+    const cleanIdentifier = identifier.trim().toLowerCase();
+    const cleanPassword = password.trim();
+    
+    // Find user with case-insensitive email OR username and exact password match
+    const user = users.find(u => 
+      (u.email.toLowerCase() === cleanIdentifier || u.username.toLowerCase() === cleanIdentifier) && 
+      u.password === cleanPassword
+    );
 
     if (!user) {
-      return { success: false, message: 'Invalid credentials' };
+      return { success: false, message: 'Invalid credentials. Please use User or Email and correct password.' };
     }
 
     if (user.status === 'pending') {
@@ -62,27 +110,38 @@ export const authService = {
   },
 
   getCurrentUser: (): User | null => {
-    const userStr = localStorage.getItem('inet_current_user');
-    return userStr ? JSON.parse(userStr) : null;
+    try {
+      const userStr = localStorage.getItem('inet_current_user');
+      return userStr ? JSON.parse(userStr) : null;
+    } catch (e) {
+      return null;
+    }
   },
 
   // Admin functions
-  updateUserStatus: async (userId: string, status: 'active' | 'rejected'): Promise<void> => {
-    // Real: PATCH to /api/users/:id/status
+  updateUserStatus: async (userId: string, status: 'active' | 'rejected' | 'pending'): Promise<void> => {
     const users = await authService.getUsers();
     const updatedUsers = users.map(u => u.id === userId ? { ...u, status } : u);
     localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
   },
 
   createUser: async (userData: Omit<User, 'id' | 'createdAt'>): Promise<{ success: boolean; message: string }> => {
-    // Real: POST to /api/users
     const users = await authService.getUsers();
-    if (users.find(u => u.email === userData.email)) {
-      return { success: false, message: 'User already exists' };
+    const normalizedEmail = userData.email.trim().toLowerCase();
+    const normalizedUsername = userData.username.trim().toLowerCase();
+    
+    if (users.some(u => u.email.toLowerCase() === normalizedEmail)) {
+      return { success: false, message: 'Email already exists' };
+    }
+
+    if (users.some(u => u.username.toLowerCase() === normalizedUsername)) {
+      return { success: false, message: 'Username already exists' };
     }
 
     const newUser: User = {
       ...userData,
+      email: normalizedEmail,
+      username: normalizedUsername,
       id: Math.random().toString(36).substr(2, 9),
       createdAt: Date.now()
     };
@@ -93,14 +152,12 @@ export const authService = {
   },
 
   updateUser: async (userId: string, data: Partial<User>): Promise<void> => {
-    // Real: PUT to /api/users/:id
     const users = await authService.getUsers();
     const updatedUsers = users.map(u => u.id === userId ? { ...u, ...data } : u);
     localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
   },
 
   deleteUser: async (userId: string): Promise<void> => {
-    // Real: DELETE /api/users/:id
     const users = await authService.getUsers();
     const updatedUsers = users.filter(u => u.id !== userId);
     localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
