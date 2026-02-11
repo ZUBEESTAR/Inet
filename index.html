@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
   <head>
@@ -5,37 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>InetSolutions | Enterprise Software & IT Consulting</title>
     <script>
-      // Global Error Handler to display errors on screen
-      window.onerror = function(message, source, lineno, colno, error) {
-        const errorContainer = document.getElementById('global-error-container') || document.createElement('div');
-        errorContainer.id = 'global-error-container';
-        errorContainer.style.position = 'fixed';
-        errorContainer.style.top = '0';
-        errorContainer.style.left = '0';
-        errorContainer.style.width = '100%';
-        errorContainer.style.zIndex = '10000';
-        
-        const errorDiv = document.createElement('div');
-        errorDiv.style.backgroundColor = '#fee2e2'; 
-        errorDiv.style.color = '#7f1d1d';
-        errorDiv.style.padding = '16px';
-        errorDiv.style.borderBottom = '1px solid #ef4444';
-        errorDiv.style.fontFamily = 'monospace';
-        errorDiv.style.fontSize = '14px';
-        errorDiv.innerHTML = `<strong>Runtime Error:</strong> ${message} <br><span style="color:#991b1b; font-size:12px;">${source}:${lineno}:${colno}</span>`;
-        
-        errorContainer.appendChild(errorDiv);
-        if (!document.body.contains(errorContainer)) {
-          document.body.prepend(errorContainer);
-        }
-        console.error('Global Error Caught:', error);
-      };
+      // CONFIGURATION FOR STATIC HOSTING
+      // Replace 'YOUR_GEMINI_API_KEY_HERE' with your actual key from ai.google.dev
+      const API_KEY = 'YOUR_GEMINI_API_KEY_HERE'; 
 
       // Robust Shim for process.env
       window.process = window.process || {};
       window.process.env = window.process.env || {};
-      window.process.env.API_KEY = window.process.env.API_KEY || ''; 
+      window.process.env.API_KEY = API_KEY; 
       window.global = window;
+
+      // Global Error Handler
+      window.onerror = function(message, source, lineno, colno, error) {
+        console.error('Global Error:', message);
+      };
     </script>
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
@@ -58,9 +42,9 @@
                 950: 'var(--brand-950)',
               },
               accent: {
-                400: '#2dd4bf', // Teal 400
-                500: '#14b8a6', // Teal 500
-                600: '#0d9488', // Teal 600
+                400: '#2dd4bf', 
+                500: '#14b8a6', 
+                600: '#0d9488', 
               }
             },
             fontFamily: {
@@ -102,24 +86,11 @@
       }
 
       body { font-family: 'Inter', sans-serif; }
-      /* Custom scrollbar for chat */
-      .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-      }
-      .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-      }
-      .custom-scrollbar::-webkit-scrollbar {
-        width: 6px;
-      }
-      .custom-scrollbar::-webkit-scrollbar-track {
-        background: transparent;
-      }
-      .custom-scrollbar::-webkit-scrollbar-thumb {
-        background-color: rgba(156, 163, 175, 0.5);
-        border-radius: 20px;
-      }
+      .scrollbar-hide::-webkit-scrollbar { display: none; }
+      .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+      .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgba(156, 163, 175, 0.5); border-radius: 20px; }
     </style>
   <script type="importmap">
 {

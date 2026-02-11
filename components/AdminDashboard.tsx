@@ -20,6 +20,7 @@ import {
   Mail,
   Building,
   Lock,
+  Phone,
   User as UserIcon
 } from 'lucide-react';
 import { authService } from '../services/authService';
@@ -42,6 +43,7 @@ const AdminDashboard: React.FC = () => {
     name: '',
     username: '',
     email: '',
+    mobile: '',
     company: '',
     password: '',
     role: 'client' as 'client' | 'admin',
@@ -62,7 +64,6 @@ const AdminDashboard: React.FC = () => {
   const loadUsers = async () => {
     try {
       const data = await authService.getUsers();
-      // Ensure we set an array to state to prevent .filter errors
       setUsers(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to load users:", err);
@@ -118,6 +119,7 @@ const AdminDashboard: React.FC = () => {
       name: '',
       username: '',
       email: '',
+      mobile: '',
       company: '',
       password: '',
       role: 'client',
@@ -133,6 +135,7 @@ const AdminDashboard: React.FC = () => {
       name: user.name,
       username: user.username,
       email: user.email,
+      mobile: user.mobile || '',
       company: user.company,
       password: user.password || '',
       role: user.role,
@@ -307,8 +310,13 @@ const AdminDashboard: React.FC = () => {
                                   </div>
                                </td>
                                <td className="px-8 py-5">
-                                  <div className="text-sm text-gray-700 dark:text-gray-200">{client.email}</div>
-                                  <div className="text-[10px] text-gray-400 font-mono mt-0.5">Joined: {new Date(client.createdAt).toLocaleDateString()}</div>
+                                  <div className="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-200">
+                                    <Mail size={14} className="text-gray-400" /> {client.email}
+                                  </div>
+                                  <div className="flex items-center gap-1.5 text-sm text-gray-700 dark:text-gray-200 mt-1">
+                                    <Phone size={14} className="text-gray-400" /> {client.mobile || 'No mobile'}
+                                  </div>
+                                  <div className="text-[10px] text-gray-400 font-mono mt-1.5">Joined: {new Date(client.createdAt).toLocaleDateString()}</div>
                                </td>
                                <td className="px-8 py-5">
                                   <div className="flex flex-col gap-1.5 items-start">
@@ -427,17 +435,31 @@ const AdminDashboard: React.FC = () => {
                       </div>
                       <div className="space-y-1.5">
                          <label className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1">
-                           <Building size={12} /> Company
+                           <Phone size={12} /> Mobile Number
                          </label>
                          <input 
-                           type="text" 
+                           type="tel" 
                            required
-                           value={userFormData.company}
-                           onChange={(e) => setUserFormData({...userFormData, company: e.target.value})}
+                           value={userFormData.mobile}
+                           onChange={(e) => setUserFormData({...userFormData, mobile: e.target.value})}
                            className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition-all dark:text-white"
-                           placeholder="Company Inc."
+                           placeholder="+91 00000 00000"
                          />
                       </div>
+                   </div>
+
+                   <div className="space-y-1.5">
+                      <label className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-wider flex items-center gap-1">
+                        <Building size={12} /> Company
+                      </label>
+                      <input 
+                        type="text" 
+                        required
+                        value={userFormData.company}
+                        onChange={(e) => setUserFormData({...userFormData, company: e.target.value})}
+                        className="w-full px-4 py-2.5 bg-gray-50 dark:bg-slate-700 border border-gray-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-brand-500 outline-none transition-all dark:text-white"
+                        placeholder="Company Inc."
+                      />
                    </div>
 
                    <div className="space-y-1.5">
@@ -500,6 +522,7 @@ const AdminDashboard: React.FC = () => {
           </div>
         )}
 
+        {/* ... Rest of the settings tab remains the same ... */}
         {activeTab === 'settings' && (
            <div className="grid grid-cols-1 xl:grid-cols-3 gap-8 animate-fade-in-up">
               

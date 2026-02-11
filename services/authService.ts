@@ -1,165 +1,135 @@
-
 import { User } from '../types';
 
-// Mock implementation that simulates an API talking to a database
+// STORAGE KEYS
+const USERS_KEY = 'inet_db_users';
+const CURRENT_USER_KEY = 'inet_current_user';
+
+// Helper to simulate network delay
+const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+// Initial Admin User
 const DEFAULT_ADMIN: User = {
   id: 'admin-1',
   name: 'System Admin',
   username: 'admin',
   email: 'admin@inetsolutions.in',
   company: 'InetSolutions',
-  password: 'admin',
   role: 'admin',
   status: 'active',
-  createdAt: 1710000000000
+  password: 'admin', // In a real app, never store plain text
+  createdAt: Date.now(),
+  mobile: '0000000000'
 };
 
 export const authService = {
+  // Initialize 'Database'
+  init: () => {
+    const users = localStorage.getItem(USERS_KEY);
+    if (!users) {
+      localStorage.setItem(USERS_KEY, JSON.stringify([DEFAULT_ADMIN]));
+    }
+  },
+
   getUsers: async (): Promise<User[]> => {
-    let users: User[] = [];
-    try {
-      const usersStr = localStorage.getItem('inet_users');
-      if (usersStr) {
-        users = JSON.parse(usersStr);
-      }
-    } catch (e) {
-      console.warn("Failed to parse users from localStorage, resetting to empty list.", e);
-      users = [];
-    }
-    
-    // Ensure data is an array
-    if (!Array.isArray(users)) {
-      users = [];
-    }
-    
-    // Bootstrap: Ensure at least the default admin exists in the list (case-insensitive check)
-    const hasAdmin = users.some(u => 
-      u.email.toLowerCase() === DEFAULT_ADMIN.email.toLowerCase() || 
-      u.username.toLowerCase() === DEFAULT_ADMIN.username.toLowerCase()
-    );
-    
-    if (!hasAdmin) {
-      users = [DEFAULT_ADMIN, ...users];
-      localStorage.setItem('inet_users', JSON.stringify(users));
-    }
-    
-    return users;
+    await delay(500);
+    const usersStr = localStorage.getItem(USERS_KEY);
+    return usersStr ? JSON.parse(usersStr) : [DEFAULT_ADMIN];
   },
 
   register: async (data: Omit<User, 'id' | 'role' | 'status' | 'createdAt'>): Promise<{ success: boolean; message: string }> => {
-    await new Promise(resolve => setTimeout(resolve, 800));
-    const users = await authService.getUsers();
+    await delay(800);
+    authService.init();
     
-    const normalizedEmail = data.email.trim().toLowerCase();
-    const normalizedUsername = data.username.trim().toLowerCase();
+    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
     
-    if (users.some(u => u.email.toLowerCase() === normalizedEmail)) {
-      return { success: false, message: 'Email already registered' };
-    }
-
-    if (users.some(u => u.username.toLowerCase() === normalizedUsername)) {
-      return { success: false, message: 'Username already taken' };
+    // Check duplicates
+    if (users.find(u => u.email === data.email || u.username === data.username)) {
+      return { success: false, message: 'User with this email or username already exists' };
     }
 
     const newUser: User = {
       ...data,
-      email: normalizedEmail,
-      username: normalizedUsername,
       id: Math.random().toString(36).substr(2, 9),
       role: 'client',
-      status: 'pending',
+      status: 'pending', // Pending approval
       createdAt: Date.now()
     };
 
-    const updatedUsers = [...users, newUser];
-    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
-    return { success: true, message: 'Registration successful' };
+    users.push(newUser);
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+
+    return { success: true, message: 'Registration successful! Please wait for admin approval.' };
+  },
+
+  createUser: async (data: any): Promise<{ success: boolean; message: string }> => {
+    // Admin creating user directly
+    await delay(500);
+    authService.init();
+    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    
+    const newUser: User = {
+      ...data,
+      id: Math.random().toString(36).substr(2, 9),
+      createdAt: Date.now()
+    };
+    
+    users.push(newUser);
+    localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    return { success: true, message: 'User created' };
   },
 
   login: async (identifier: string, password: string): Promise<{ success: boolean; user?: User; message: string }> => {
-    await new Promise(resolve => setTimeout(resolve, 800));
+    await delay(600);
+    authService.init();
     
-    const users = await authService.getUsers();
-    const cleanIdentifier = identifier.trim().toLowerCase();
-    const cleanPassword = password.trim();
-    
-    // Find user with case-insensitive email OR username and exact password match
-    const user = users.find(u => 
-      (u.email.toLowerCase() === cleanIdentifier || u.username.toLowerCase() === cleanIdentifier) && 
-      u.password === cleanPassword
-    );
+    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    const user = users.find(u => (u.email === identifier || u.username === identifier) && u.password === password);
 
-    if (!user) {
-      return { success: false, message: 'Invalid credentials. Please use User or Email and correct password.' };
+    if (user) {
+      if (user.status !== 'active') {
+        return { success: false, message: `Account is ${user.status}. Please contact support.` };
+      }
+      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+      return { success: true, user, message: 'Login successful' };
     }
 
-    if (user.status === 'pending') {
-      return { success: false, message: 'Account is pending admin approval' };
-    }
-
-    if (user.status === 'rejected') {
-      return { success: false, message: 'Account has been suspended or rejected' };
-    }
-
-    localStorage.setItem('inet_current_user', JSON.stringify(user));
-    return { success: true, user, message: 'Login successful' };
+    return { success: false, message: 'Invalid credentials' };
   },
 
   logout: () => {
-    localStorage.removeItem('inet_current_user');
+    localStorage.removeItem(CURRENT_USER_KEY);
   },
 
   getCurrentUser: (): User | null => {
     try {
-      const userStr = localStorage.getItem('inet_current_user');
+      const userStr = localStorage.getItem(CURRENT_USER_KEY);
       return userStr ? JSON.parse(userStr) : null;
     } catch (e) {
       return null;
     }
   },
 
-  // Admin functions
-  updateUserStatus: async (userId: string, status: 'active' | 'rejected' | 'pending'): Promise<void> => {
-    const users = await authService.getUsers();
-    const updatedUsers = users.map(u => u.id === userId ? { ...u, status } : u);
-    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
-  },
-
-  createUser: async (userData: Omit<User, 'id' | 'createdAt'>): Promise<{ success: boolean; message: string }> => {
-    const users = await authService.getUsers();
-    const normalizedEmail = userData.email.trim().toLowerCase();
-    const normalizedUsername = userData.username.trim().toLowerCase();
-    
-    if (users.some(u => u.email.toLowerCase() === normalizedEmail)) {
-      return { success: false, message: 'Email already exists' };
+  updateUserStatus: async (userId: string, status: string): Promise<void> => {
+    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    const index = users.findIndex(u => u.id === userId);
+    if (index !== -1) {
+      users[index].status = status as any;
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
     }
-
-    if (users.some(u => u.username.toLowerCase() === normalizedUsername)) {
-      return { success: false, message: 'Username already exists' };
-    }
-
-    const newUser: User = {
-      ...userData,
-      email: normalizedEmail,
-      username: normalizedUsername,
-      id: Math.random().toString(36).substr(2, 9),
-      createdAt: Date.now()
-    };
-
-    const updatedUsers = [...users, newUser];
-    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
-    return { success: true, message: 'User created successfully' };
   },
 
   updateUser: async (userId: string, data: Partial<User>): Promise<void> => {
-    const users = await authService.getUsers();
-    const updatedUsers = users.map(u => u.id === userId ? { ...u, ...data } : u);
-    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
+    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    const index = users.findIndex(u => u.id === userId);
+    if (index !== -1) {
+      users[index] = { ...users[index], ...data };
+      localStorage.setItem(USERS_KEY, JSON.stringify(users));
+    }
   },
 
   deleteUser: async (userId: string): Promise<void> => {
-    const users = await authService.getUsers();
-    const updatedUsers = users.filter(u => u.id !== userId);
-    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
+    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
+    const filtered = users.filter(u => u.id !== userId);
+    localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
   }
 };

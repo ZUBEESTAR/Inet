@@ -2,7 +2,7 @@
 import { AppConfig, ThemeColor } from '../types';
 import { SERVICES } from '../constants';
 
-const CONFIG_KEY = 'inet_app_config';
+const API_BASE = '/api/config';
 
 const THEMES: Record<ThemeColor, Record<string, string>> = {
   indigo: {
@@ -45,17 +45,25 @@ const DEFAULT_CONFIG: AppConfig = {
 
 export const configService = {
   getConfig: (): AppConfig => {
-    const stored = localStorage.getItem(CONFIG_KEY);
+    const stored = localStorage.getItem('inet_app_config');
     if (!stored) return DEFAULT_CONFIG;
-    const parsed = JSON.parse(stored);
-    return { ...DEFAULT_CONFIG, ...parsed };
+    return JSON.parse(stored);
   },
 
   updateConfig: async (newConfig: Partial<AppConfig>) => {
-    // Real: PUT /api/config
     const current = configService.getConfig();
     const updated = { ...current, ...newConfig };
-    localStorage.setItem(CONFIG_KEY, JSON.stringify(updated));
+    
+    // Save locally for UI speed
+    localStorage.setItem('inet_app_config', JSON.stringify(updated));
+    
+    // Sync with server
+    await fetch(API_BASE, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updated)
+    });
+    
     configService.applyTheme(updated.theme);
     window.dispatchEvent(new Event('configChange'));
     return updated;
@@ -64,13 +72,25 @@ export const configService = {
   applyTheme: (color: ThemeColor) => {
     const palette = THEMES[color];
     const root = document.documentElement;
-    Object.entries(palette).forEach(([key, value]) => {
-      root.style.setProperty(key, value);
-    });
+    if (palette) {
+      Object.entries(palette).forEach(([key, value]) => {
+        root.style.setProperty(key, value);
+      });
+    }
   },
 
-  init: () => {
-    const config = configService.getConfig();
-    configService.applyTheme(config.theme);
+  init: async () => {
+    try {
+      const response = await fetch(API_BASE);
+      if (response.ok) {
+        const serverConfig = await response.json();
+        localStorage.setItem('inet_app_config', JSON.stringify(serverConfig));
+        configService.applyTheme(serverConfig.theme);
+      } else {
+        configService.applyTheme(configService.getConfig().theme);
+      }
+    } catch (e) {
+      configService.applyTheme(configService.getConfig().theme);
+    }
   }
 };
