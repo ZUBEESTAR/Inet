@@ -1,5 +1,5 @@
 
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import React, { ErrorInfo, ReactNode } from 'react';
 import ReactDOM from 'react-dom/client';
 import App from './App';
 
@@ -14,13 +14,17 @@ interface ErrorBoundaryState {
 }
 
 // ErrorBoundary class handles catching rendering errors in the application
-// Fix: Explicitly extend Component from react and provide generics for props and state
-class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  // Initialize state standardly
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    this.state = { hasError: false, error: null, errorInfo: null };
-  }
+/**
+ * Fix: Explicitly extend React.Component with generics for props and state to ensure 
+ * this.state, this.props and this.setState are properly recognized by the TypeScript compiler.
+ */
+class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoundaryState> {
+  // Fix: Initialize state using a class property for better TypeScript compatibility.
+  state: ErrorBoundaryState = { 
+    hasError: false, 
+    error: null, 
+    errorInfo: null 
+  };
 
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return { hasError: true, error };
@@ -29,12 +33,12 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   // Lifecycle method to catch errors in child components
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("Uncaught error:", error, errorInfo);
-    // Fix: setState is correctly inherited from the Component class
+    // Fix: setState is correctly inherited from the React.Component base class.
     this.setState({ error, errorInfo });
   }
 
   render() {
-    // Fix: Access state property from Component
+    // Fix: Access state property from correctly typed React.Component
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-red-50 flex flex-col items-center justify-center p-6 text-red-900 font-sans">
@@ -71,7 +75,7 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       );
     }
 
-    // Fix: Access props property from Component
+    // Fix: Access props property correctly from the base Component class.
     return this.props.children;
   }
 }

@@ -1,71 +1,22 @@
 
 import { User } from '../types';
 
-const USERS_KEY = 'inet_users';
-const CURRENT_USER_KEY = 'inet_current_user';
+// In a real MySQL setup, this would be your Node.js/Express API URL
+const API_BASE_URL = '/api'; 
 
-// Safe Storage Helpers
-const safeStorage = {
-  getItem: (key: string) => {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      return null;
-    }
-  },
-  setItem: (key: string, value: string) => {
-    try {
-      localStorage.setItem(key, value);
-    } catch (e) {
-      // Ignore
-    }
-  },
-  removeItem: (key: string) => {
-    try {
-      localStorage.removeItem(key);
-    } catch (e) {
-      // Ignore
-    }
-  }
-};
-
-// Initialize default admin if not exists
-const initAuth = () => {
-  const users = safeStorage.getItem(USERS_KEY);
-  if (!users) {
-    const defaultAdmin: User = {
-      id: 'admin-1',
-      name: 'System Admin',
-      email: 'admin@inetsolutions.in',
-      company: 'InetSolutions',
-      role: 'admin',
-      status: 'active',
-      password: 'admin', // Simple for demo
-      createdAt: Date.now()
-    };
-    safeStorage.setItem(USERS_KEY, JSON.stringify([defaultAdmin]));
-  }
-};
-
-// Safe initialization
-try {
-    initAuth();
-} catch (e) {
-    console.warn("Auth initialization failed (likely storage restriction)", e);
-}
-
+// Mock implementation that simulates an API talking to MySQL
+// Replace these with real fetch(API_BASE_URL + '/...') calls
 export const authService = {
-  getUsers: (): User[] => {
-    try {
-      return JSON.parse(safeStorage.getItem(USERS_KEY) || '[]');
-    } catch {
-      return [];
-    }
+  getUsers: async (): Promise<User[]> => {
+    // Real: const response = await fetch(`${API_BASE_URL}/users`); return response.json();
+    const usersStr = localStorage.getItem('inet_users');
+    return usersStr ? JSON.parse(usersStr) : [];
   },
 
   register: async (data: Omit<User, 'id' | 'role' | 'status' | 'createdAt'>): Promise<{ success: boolean; message: string }> => {
-    await new Promise(resolve => setTimeout(resolve, 800)); // Simulate delay
-    const users = authService.getUsers();
+    // Real: POST to /api/register
+    await new Promise(resolve => setTimeout(resolve, 800));
+    const users = await authService.getUsers();
     
     if (users.find(u => u.email === data.email)) {
       return { success: false, message: 'Email already registered' };
@@ -79,14 +30,15 @@ export const authService = {
       createdAt: Date.now()
     };
 
-    users.push(newUser);
-    safeStorage.setItem(USERS_KEY, JSON.stringify(users));
+    const updatedUsers = [...users, newUser];
+    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
     return { success: true, message: 'Registration successful' };
   },
 
   login: async (email: string, password: string): Promise<{ success: boolean; user?: User; message: string }> => {
-    await new Promise(resolve => setTimeout(resolve, 800)); // Simulate delay
-    const users = authService.getUsers();
+    // Real: POST to /api/login
+    await new Promise(resolve => setTimeout(resolve, 800));
+    const users = await authService.getUsers();
     const user = users.find(u => u.email === email && u.password === password);
 
     if (!user) {
@@ -101,32 +53,30 @@ export const authService = {
       return { success: false, message: 'Account has been suspended or rejected' };
     }
 
-    safeStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
+    localStorage.setItem('inet_current_user', JSON.stringify(user));
     return { success: true, user, message: 'Login successful' };
   },
 
   logout: () => {
-    safeStorage.removeItem(CURRENT_USER_KEY);
+    localStorage.removeItem('inet_current_user');
   },
 
   getCurrentUser: (): User | null => {
-    try {
-      const userStr = safeStorage.getItem(CURRENT_USER_KEY);
-      return userStr ? JSON.parse(userStr) : null;
-    } catch {
-      return null;
-    }
+    const userStr = localStorage.getItem('inet_current_user');
+    return userStr ? JSON.parse(userStr) : null;
   },
 
   // Admin functions
   updateUserStatus: async (userId: string, status: 'active' | 'rejected'): Promise<void> => {
-    const users = authService.getUsers();
+    // Real: PATCH to /api/users/:id/status
+    const users = await authService.getUsers();
     const updatedUsers = users.map(u => u.id === userId ? { ...u, status } : u);
-    safeStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
+    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
   },
 
   createUser: async (userData: Omit<User, 'id' | 'createdAt'>): Promise<{ success: boolean; message: string }> => {
-    const users = authService.getUsers();
+    // Real: POST to /api/users
+    const users = await authService.getUsers();
     if (users.find(u => u.email === userData.email)) {
       return { success: false, message: 'User already exists' };
     }
@@ -137,20 +87,22 @@ export const authService = {
       createdAt: Date.now()
     };
 
-    users.push(newUser);
-    safeStorage.setItem(USERS_KEY, JSON.stringify(users));
+    const updatedUsers = [...users, newUser];
+    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
     return { success: true, message: 'User created successfully' };
   },
 
   updateUser: async (userId: string, data: Partial<User>): Promise<void> => {
-    const users = authService.getUsers();
+    // Real: PUT to /api/users/:id
+    const users = await authService.getUsers();
     const updatedUsers = users.map(u => u.id === userId ? { ...u, ...data } : u);
-    safeStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
+    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
   },
 
   deleteUser: async (userId: string): Promise<void> => {
-    const users = authService.getUsers();
+    // Real: DELETE /api/users/:id
+    const users = await authService.getUsers();
     const updatedUsers = users.filter(u => u.id !== userId);
-    safeStorage.setItem(USERS_KEY, JSON.stringify(updatedUsers));
+    localStorage.setItem('inet_users', JSON.stringify(updatedUsers));
   }
 };
