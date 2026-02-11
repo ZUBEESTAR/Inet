@@ -1,3 +1,4 @@
+
 import { GoogleGenAI } from "@google/genai";
 import { 
   DomainAnalysisResult, 
@@ -24,13 +25,24 @@ import {
   StoryboardResult
 } from "../types";
 
-// Initialize Gemini Client directly using the key from env
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+// SAFELY GET API KEY IN STATIC ENVIRONMENT
+// Checks global window object first (set in index.html), then process.env
+const getApiKey = () => {
+  if (typeof window !== 'undefined' && (window as any).process?.env?.API_KEY) {
+    return (window as any).process.env.API_KEY;
+  }
+  return process.env.API_KEY || '';
+};
+
+const apiKey = getApiKey();
+const ai = new GoogleGenAI({ apiKey: apiKey });
 
 // Helper to generate content
 async function generateContent(model: string, prompt: string): Promise<string> {
   try {
-    if (!process.env.API_KEY) return "Error: API Key is missing";
+    const key = getApiKey();
+    if (!key) return "Error: API Key is missing. Please add it to index.html";
+    
     const response = await ai.models.generateContent({
       model: model,
       contents: prompt,
@@ -38,14 +50,16 @@ async function generateContent(model: string, prompt: string): Promise<string> {
     return response.text || "";
   } catch (error) {
     console.error("AI Generation Error:", error);
-    return "";
+    return "Error generating content. Please check your API key and quota.";
   }
 }
 
 // Helper to generate JSON
 async function generateJSON(prompt: string): Promise<any> {
   try {
-    if (!process.env.API_KEY) return null;
+    const key = getApiKey();
+    if (!key) return null;
+    
     const response = await ai.models.generateContent({
       model: 'gemini-3-flash-preview',
       contents: prompt + " \n\nRespond strictly with valid JSON only. Do not add markdown formatting like ```json.",
@@ -148,13 +162,10 @@ export const auditCompliance = async (standard: string, context: string): Promis
 };
 
 export const generateImage = async (prompt: string): Promise<string> => {
-  // Static sites cannot easily proxy binary image data from Gemini easily without a backend
-  // We will return a placeholder or use a public placeholder service for the demo
   return `https://placehold.co/600x400?text=${encodeURIComponent(prompt.substring(0, 20))}`;
 };
 
 export const analyzeUploadedImage = async (base64Image: string): Promise<ImageAnalysisResult> => {
-   // Simplified for static demo
    return { description: "Image analysis requires backend", tags: [], detectedObjects: [], sentiment: "Neutral" };
 };
 

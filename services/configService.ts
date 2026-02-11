@@ -2,7 +2,8 @@
 import { AppConfig, ThemeColor } from '../types';
 import { SERVICES } from '../constants';
 
-const API_BASE = '/api/config';
+// Removed API_BASE since we are purely client-side now
+// const API_BASE = '/api/config';
 
 const THEMES: Record<ThemeColor, Record<string, string>> = {
   indigo: {
@@ -45,24 +46,30 @@ const DEFAULT_CONFIG: AppConfig = {
 
 export const configService = {
   getConfig: (): AppConfig => {
-    const stored = localStorage.getItem('inet_app_config');
-    if (!stored) return DEFAULT_CONFIG;
-    return JSON.parse(stored);
+    try {
+      const stored = localStorage.getItem('inet_app_config');
+      if (!stored) return DEFAULT_CONFIG;
+      return JSON.parse(stored);
+    } catch (e) {
+      return DEFAULT_CONFIG;
+    }
   },
 
   updateConfig: async (newConfig: Partial<AppConfig>) => {
     const current = configService.getConfig();
     const updated = { ...current, ...newConfig };
     
-    // Save locally for UI speed
+    // Save locally only (Serverless mode)
     localStorage.setItem('inet_app_config', JSON.stringify(updated));
     
-    // Sync with server
+    // NOTE: Server sync removed for static hosting compatibility
+    /* 
     await fetch(API_BASE, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(updated)
     });
+    */
     
     configService.applyTheme(updated.theme);
     window.dispatchEvent(new Event('configChange'));
@@ -80,17 +87,8 @@ export const configService = {
   },
 
   init: async () => {
-    try {
-      const response = await fetch(API_BASE);
-      if (response.ok) {
-        const serverConfig = await response.json();
-        localStorage.setItem('inet_app_config', JSON.stringify(serverConfig));
-        configService.applyTheme(serverConfig.theme);
-      } else {
-        configService.applyTheme(configService.getConfig().theme);
-      }
-    } catch (e) {
-      configService.applyTheme(configService.getConfig().theme);
-    }
+    // Just load from local storage and apply theme
+    const config = configService.getConfig();
+    configService.applyTheme(config.theme);
   }
 };

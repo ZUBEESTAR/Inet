@@ -13,22 +13,12 @@ interface ErrorBoundaryState {
 }
 
 // ErrorBoundary class handles catching rendering errors in the application
-/**
- * Fix: Use React.Component to ensure that this.state, this.props, and this.setState 
- * are correctly inherited and recognized by TypeScript.
- */
 class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
-  public state: ErrorBoundaryState;
-
-  constructor(props: ErrorBoundaryProps) {
-    super(props);
-    // Fix: Initializing state in the constructor via the base Component class.
-    this.state = { 
-      hasError: false, 
-      error: null, 
-      errorInfo: null 
-    };
-  }
+  public state: ErrorBoundaryState = { 
+    hasError: false, 
+    error: null, 
+    errorInfo: null 
+  };
 
   static getDerivedStateFromError(error: Error): Partial<ErrorBoundaryState> {
     return { hasError: true, error };
@@ -37,12 +27,10 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   // Lifecycle method to catch errors in child components
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error("Uncaught error:", error, errorInfo);
-    // Fix: Calling this.setState which is correctly inherited from the base React.Component class.
     this.setState({ error, errorInfo });
   }
 
   render() {
-    // Fix: Accessing state property which is now correctly recognized as existing on the ErrorBoundary type.
     if (this.state.hasError) {
       return (
         <div className="min-h-screen bg-red-50 flex flex-col items-center justify-center p-6 text-red-900 font-sans">
@@ -79,7 +67,6 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
       );
     }
 
-    // Fix: Accessing props.children correctly from the base Component class.
     return this.props.children;
   }
 }
