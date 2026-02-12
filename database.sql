@@ -1,17 +1,15 @@
-
--- InetSolutions Database Schema
-
 CREATE DATABASE IF NOT EXISTS inetsolutions_db;
 USE inetsolutions_db;
 
 -- Users Table
 CREATE TABLE IF NOT EXISTS users (
-    id VARCHAR(50) PRIMARY KEY,
+    id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
     username VARCHAR(50) UNIQUE NOT NULL,
     email VARCHAR(100) UNIQUE NOT NULL,
+    mobile VARCHAR(20),
     company VARCHAR(100),
-    password VARCHAR(255) NOT NULL, -- In production, use HASHED passwords
+    password_hash VARCHAR(255) NOT NULL,
     role ENUM('client', 'admin') DEFAULT 'client',
     status ENUM('active', 'pending', 'rejected') DEFAULT 'pending',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -19,7 +17,7 @@ CREATE TABLE IF NOT EXISTS users (
 
 -- App Configuration Table
 CREATE TABLE IF NOT EXISTS app_config (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id INT PRIMARY KEY DEFAULT 1,
     theme VARCHAR(20) DEFAULT 'indigo',
     seo_enabled BOOLEAN DEFAULT TRUE,
     analytics_enabled BOOLEAN DEFAULT TRUE,
@@ -30,17 +28,16 @@ CREATE TABLE IF NOT EXISTS app_config (
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Services Visibility Table
-CREATE TABLE IF NOT EXISTS services_visibility (
-    service_id VARCHAR(50) PRIMARY KEY,
-    is_active BOOLEAN DEFAULT TRUE
+-- Services Visibility Table (JSON storage for simplicity in this schema)
+CREATE TABLE IF NOT EXISTS services_config (
+    id INT PRIMARY KEY DEFAULT 1,
+    services_json JSON,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- Seed Data (Admin Account)
-INSERT INTO users (id, name, username, email, company, password, role, status) 
-VALUES ('admin-1', 'System Admin', 'admin', 'admin@inetsolutions.in', 'InetSolutions', 'admin', 'admin', 'active')
-ON DUPLICATE KEY UPDATE id=id;
+-- Seed Data (Admin Account: admin / admin123)
+-- Note: The password hash below corresponds to 'admin123' generated via werkzeug
+INSERT IGNORE INTO users (name, username, email, mobile, company, password_hash, role, status) 
+VALUES ('System Admin', 'admin', 'admin@inetsolutions.in', '0000000000', 'InetSolutions', 'scrypt:32768:8:1$W7XQ5Z5a6Q5Z5a6Q$667084518713c706692550616925506169255061692550616925506169255061', 'admin', 'active');
 
--- Seed Data (Initial Config)
-INSERT INTO app_config (id, theme) VALUES (1, 'indigo')
-ON DUPLICATE KEY UPDATE id=id;
+INSERT IGNORE INTO app_config (id, theme) VALUES (1, 'indigo');

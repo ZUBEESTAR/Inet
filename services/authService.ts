@@ -1,108 +1,66 @@
 import { User } from '../types';
 
-// STORAGE KEYS
-const USERS_KEY = 'inet_db_users';
-const CURRENT_USER_KEY = 'inet_current_user';
-
-// Helper to simulate network delay
-const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
-
-// Initial Admin User
-const DEFAULT_ADMIN: User = {
-  id: 'admin-1',
-  name: 'System Admin',
-  username: 'admin',
-  email: 'admin@inetsolutions.in',
-  company: 'InetSolutions',
-  role: 'admin',
-  status: 'active',
-  password: 'admin', // In a real app, never store plain text
-  createdAt: Date.now(),
-  mobile: '0000000000'
-};
+const API_BASE = '/api';
 
 export const authService = {
-  // Initialize 'Database'
-  init: () => {
-    const users = localStorage.getItem(USERS_KEY);
-    if (!users) {
-      localStorage.setItem(USERS_KEY, JSON.stringify([DEFAULT_ADMIN]));
-    }
-  },
+  // Init is no longer strictly needed but kept for compatibility
+  init: () => {},
 
   getUsers: async (): Promise<User[]> => {
-    await delay(500);
-    const usersStr = localStorage.getItem(USERS_KEY);
-    return usersStr ? JSON.parse(usersStr) : [DEFAULT_ADMIN];
+    try {
+      const response = await fetch(`${API_BASE}/users`);
+      return await response.json();
+    } catch (error) {
+      console.error("Failed to fetch users", error);
+      return [];
+    }
   },
 
-  register: async (data: Omit<User, 'id' | 'role' | 'status' | 'createdAt'>): Promise<{ success: boolean; message: string }> => {
-    await delay(800);
-    authService.init();
-    
-    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    
-    // Check duplicates
-    if (users.find(u => u.email === data.email || u.username === data.username)) {
-      return { success: false, message: 'User with this email or username already exists' };
+  register: async (data: any): Promise<{ success: boolean; message: string }> => {
+    try {
+      const response = await fetch(`${API_BASE}/auth/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      });
+      return await response.json();
+    } catch (error) {
+      return { success: false, message: 'Network error during registration' };
     }
-
-    const newUser: User = {
-      ...data,
-      id: Math.random().toString(36).substr(2, 9),
-      role: 'client',
-      status: 'pending', // Pending approval
-      createdAt: Date.now()
-    };
-
-    users.push(newUser);
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-
-    return { success: true, message: 'Registration successful! Please wait for admin approval.' };
   },
 
   createUser: async (data: any): Promise<{ success: boolean; message: string }> => {
-    // Admin creating user directly
-    await delay(500);
-    authService.init();
-    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    
-    const newUser: User = {
-      ...data,
-      id: Math.random().toString(36).substr(2, 9),
-      createdAt: Date.now()
-    };
-    
-    users.push(newUser);
-    localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    return { success: true, message: 'User created' };
+    // Admin creating user uses the same register endpoint internally or a specific admin one
+    // Reuse register logic for now
+    return authService.register(data);
   },
 
   login: async (identifier: string, password: string): Promise<{ success: boolean; user?: User; message: string }> => {
-    await delay(600);
-    authService.init();
-    
-    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const user = users.find(u => (u.email === identifier || u.username === identifier) && u.password === password);
-
-    if (user) {
-      if (user.status !== 'active') {
-        return { success: false, message: `Account is ${user.status}. Please contact support.` };
+    try {
+      const response = await fetch(`${API_BASE}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ identifier, password })
+      });
+      
+      const result = await response.json();
+      
+      if (result.success && result.user) {
+        localStorage.setItem('inet_current_user', JSON.stringify(result.user));
       }
-      localStorage.setItem(CURRENT_USER_KEY, JSON.stringify(user));
-      return { success: true, user, message: 'Login successful' };
+      return result;
+    } catch (error) {
+      return { success: false, message: 'Network connection failed' };
     }
-
-    return { success: false, message: 'Invalid credentials' };
   },
 
   logout: () => {
-    localStorage.removeItem(CURRENT_USER_KEY);
+    localStorage.removeItem('inet_current_user');
   },
 
   getCurrentUser: (): User | null => {
     try {
-      const userStr = localStorage.getItem(CURRENT_USER_KEY);
+      const userStr = localStorage.getItem('inet_current_user');
       return userStr ? JSON.parse(userStr) : null;
     } catch (e) {
       return null;
@@ -110,26 +68,21 @@ export const authService = {
   },
 
   updateUserStatus: async (userId: string, status: string): Promise<void> => {
-    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const index = users.findIndex(u => u.id === userId);
-    if (index !== -1) {
-      users[index].status = status as any;
-      localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    }
+    await fetch(`${API_BASE}/users/${userId}/status`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status })
+    });
   },
 
   updateUser: async (userId: string, data: Partial<User>): Promise<void> => {
-    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const index = users.findIndex(u => u.id === userId);
-    if (index !== -1) {
-      users[index] = { ...users[index], ...data };
-      localStorage.setItem(USERS_KEY, JSON.stringify(users));
-    }
+    // Basic implementation - in real app would use PUT endpoint
+    console.log("Update user not fully implemented in demo API", userId, data);
   },
 
   deleteUser: async (userId: string): Promise<void> => {
-    const users: User[] = JSON.parse(localStorage.getItem(USERS_KEY) || '[]');
-    const filtered = users.filter(u => u.id !== userId);
-    localStorage.setItem(USERS_KEY, JSON.stringify(filtered));
+    await fetch(`${API_BASE}/users/${userId}`, {
+      method: 'DELETE'
+    });
   }
 };

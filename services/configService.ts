@@ -1,9 +1,7 @@
-
 import { AppConfig, ThemeColor } from '../types';
 import { SERVICES } from '../constants';
 
-// Removed API_BASE since we are purely client-side now
-// const API_BASE = '/api/config';
+const API_BASE = '/api/config';
 
 const THEMES: Record<ThemeColor, Record<string, string>> = {
   indigo: {
@@ -44,35 +42,34 @@ const DEFAULT_CONFIG: AppConfig = {
   activeServices: SERVICES.reduce((acc, s) => ({ ...acc, [s.id]: true }), {} as Record<string, boolean>)
 };
 
+// Cache config in memory to avoid flickering on navigation, update when changed
+let cachedConfig: AppConfig | null = null;
+
 export const configService = {
   getConfig: (): AppConfig => {
-    try {
-      const stored = localStorage.getItem('inet_app_config');
-      if (!stored) return DEFAULT_CONFIG;
-      return JSON.parse(stored);
-    } catch (e) {
-      return DEFAULT_CONFIG;
-    }
+    return cachedConfig || DEFAULT_CONFIG;
   },
 
   updateConfig: async (newConfig: Partial<AppConfig>) => {
-    const current = configService.getConfig();
+    const current = cachedConfig || DEFAULT_CONFIG;
     const updated = { ...current, ...newConfig };
     
-    // Save locally only (Serverless mode)
-    localStorage.setItem('inet_app_config', JSON.stringify(updated));
-    
-    // NOTE: Server sync removed for static hosting compatibility
-    /* 
-    await fetch(API_BASE, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(updated)
-    });
-    */
-    
+    // Apply immediately for UI
+    cachedConfig = updated;
     configService.applyTheme(updated.theme);
     window.dispatchEvent(new Event('configChange'));
+
+    // Sync with Python Backend
+    try {
+      await fetch(API_BASE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated)
+      });
+    } catch (e) {
+      console.error("Failed to sync config with server", e);
+    }
+    
     return updated;
   },
 
@@ -87,8 +84,18 @@ export const configService = {
   },
 
   init: async () => {
-    // Just load from local storage and apply theme
-    const config = configService.getConfig();
-    configService.applyTheme(config.theme);
+    try {
+      const res = await fetch(API_BASE);
+      if (res.ok) {
+        const data = await res.json();
+        cachedConfig = data;
+        configService.applyTheme(data.theme);
+        window.dispatchEvent(new Event('configChange'));
+      }
+    } catch (e) {
+      console.error("Failed to load config from server", e);
+      // Fallback
+      cachedConfig = DEFAULT_CONFIG;
+    }
   }
 };
