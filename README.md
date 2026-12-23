@@ -1,20 +1,51 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# Inet
 
-# Run and deploy your AI Studio app
+A modern, TypeScript-based web application built with a modular component and service architecture.
 
-This contains everything you need to run your app locally.
+## Overview
 
-View your app in AI Studio: https://ai.studio/apps/drive/1PTIYSYYosYGz5AaIcvyWlyd_oTHw7TVf
+Inet is an open-source web platform designed for fast, reliable, and scalable frontend experiences. *(यहाँ अपनी वेबसाइट के मुख्य उद्देश्य की 1–2 लाइनें जोड़ें)*
 
-## Run Locally
+## Features
 
-**Prerequisites:**  Node.js
+- **Modular Components:** Clean, reusable UI structure under `components/`.
+- **Service Layer:** Dedicated API and business logic handling under `services/`.
+- **TypeScript Support:** Strongly typed codebase for better maintainability and fewer runtime errors.
 
+## Tech Stack
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+- **Language:** TypeScript
+- **Architecture:** Component & Service-based Web App
+
+## Getting Started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org) (v18 or higher recommended)
+- npm or yarn
+
+### Installation
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com
+   cd Inet
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+## Contributing
+
+Contributions, issues, and feature requests are welcome! Feel free to check the [issues page](https://github.com) or submit a pull request.
+
+## License
+
+This project is open source and available under the [MIT License](LICENSE).
